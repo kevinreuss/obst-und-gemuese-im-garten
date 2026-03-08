@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mein Gartenkalender 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg: #f0ebe3;
+  --paper: #faf7f2;
+  --ink: #1c1812;
+  --muted: #7a6e62;
+  --line: #ddd6cb;
+  --buy: #d4a853; --buy-bg: #fdf3dc; --buy-border: #e8d0a0;
+  --plant: #4a8c5c; --plant-bg: #dff0e6; --plant-border: #b8dcc4;
+  --care: #5b8ab5; --care-bg: #ddeef8; --care-border: #b0d0e8;
+  --harvest: #b5532a; --harvest-bg: #fde8de; --harvest-border: #e8c0a8;
+  --warn: #c0392b;
+  --done-bg: #f0f0ec;
+  --sidebar: #1c1812;
+}
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg); font-family: 'Jost', sans-serif; font-weight: 300; color: var(--ink); }
+
+/* ── LAYOUT ── */
+.app { display: flex; height: 100vh; overflow: hidden; width: 100%; }
+.sidebar { width: 270px; flex-shrink: 0; background: var(--sidebar); color: #e8e0d4; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+.main { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 40px 48px; min-width: 0; }
+
+/* ── SIDEBAR ── */
+.sidebar-header { padding: 28px 22px 18px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+.sidebar-header h1 { font-family: 'Lora', serif; font-size: 20px; font-weight: 600; color: #f5f0e8; line-height: 1.25; }
+.sidebar-header p { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: #6a6050; margin-top: 5px; }
+
+.progress-bar-wrap { margin: 14px 22px 0; }
+.progress-label { font-size: 11px; color: #7a7060; margin-bottom: 5px; display: flex; justify-content: space-between; }
+.progress-track { height: 5px; background: rgba(255,255,255,0.08); border-radius: 10px; overflow: hidden; }
+.progress-fill { height: 100%; background: #7cbd8c; border-radius: 10px; transition: width 0.4s ease; }
+
+.nav-section { padding: 10px 10px 4px; }
+.nav-section-label { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #4a4538; padding: 0 4px 6px; }
+
+.nav-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 9px 12px; border-radius: 7px; cursor: pointer; border: none; background: transparent; color: #9a9080; font-family: 'Jost', sans-serif; font-size: 13.5px; text-align: left; transition: all 0.13s; gap: 6px; }
+.nav-btn:hover { background: rgba(255,255,255,0.06); color: #e8e0d4; }
+.nav-btn.active { background: rgba(255,255,255,0.11); color: #f5f0e8; font-weight: 500; }
+.nav-btn.today-month { border-left: 3px solid #7cbd8c; padding-left: 9px; color: #a8d5b0; }
+.nav-btn.today-month.active { color: #c8edce; }
+.nav-btn .nav-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+.nav-count { font-size: 10px; background: rgba(255,255,255,0.09); border-radius: 20px; padding: 2px 7px; }
+.nav-btn.active .nav-count { background: rgba(255,255,255,0.18); }
+.nav-done-count { font-size: 10px; color: #7cbd8c; }
+
+.overview-btn { margin: 6px 10px; display: flex; align-items: center; gap: 8px; width: calc(100% - 20px); padding: 10px 12px; border-radius: 7px; cursor: pointer; border: none; background: rgba(255,255,255,0.05); color: #c8c0b0; font-family: 'Jost', sans-serif; font-size: 13.5px; transition: all 0.13s; }
+.overview-btn:hover { background: rgba(255,255,255,0.1); color: #f5f0e8; }
+.overview-btn.active { background: rgba(124,189,140,0.2); color: #a8d5b0; border: 1px solid rgba(124,189,140,0.3); }
+
+.sidebar-legend { padding: 14px 22px 20px; margin-top: auto; border-top: 1px solid rgba(255,255,255,0.07); }
+.sidebar-legend h4 { font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: #4a4538; margin-bottom: 10px; }
+.leg-item { display: flex; align-items: center; gap: 9px; font-size: 12px; color: #7a7060; margin-bottom: 7px; }
+.leg-dot { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+
+/* ── VIEWS ── */
+.view { display: none; }
+.view.visible { display: block; }
+
+/* ── MONTH VIEW ── */
+.month-title { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+.month-title h2 { font-family: 'Lora', serif; font-size: 40px; font-weight: 600; letter-spacing: -1px; }
+.month-title .year { font-size: 17px; color: var(--muted); font-weight: 300; }
+.month-subtitle { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+
+.alert-banner { background: #fff8e8; border: 1px solid #e8c870; border-left: 4px solid var(--warn); border-radius: 8px; padding: 13px 16px; margin-bottom: 24px; font-size: 13px; color: #5a3e00; line-height: 1.55; }
+.alert-banner strong { color: var(--warn); }
+
+.overview-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 26px; }
+.chip { font-size: 11.5px; padding: 4px 11px; border-radius: 20px; font-weight: 500; }
+.chip.buy { background: var(--buy-bg); color: #8a6010; border: 1px solid var(--buy-border); }
+.chip.plant { background: var(--plant-bg); color: #2d6640; border: 1px solid var(--plant-border); }
+.chip.care { background: var(--care-bg); color: #2d5a80; border: 1px solid var(--care-border); }
+.chip.harvest { background: var(--harvest-bg); color: #8a3018; border: 1px solid var(--harvest-border); }
+.chip.done-chip { background: #efefeb; color: #888; border: 1px solid #ddd; }
+
+.location-group { margin-bottom: 32px; }
+.location-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 9px; border-bottom: 1.5px solid var(--line); }
+.location-icon { font-size: 18px; }
+.location-name { font-family: 'Lora', serif; font-size: 16px; font-weight: 600; }
+.location-desc { font-size: 11px; color: var(--muted); }
+
+.tasks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 11px; min-width: 0; }
+
+/* TASK CARD */
+.task-card { background: var(--paper); border-radius: 10px; padding: 15px 16px 14px 20px; border: 1px solid var(--line); position: relative; overflow: hidden; transition: transform 0.13s, box-shadow 0.13s, opacity 0.2s; cursor: pointer; user-select: none; min-width: 0; }
+.task-card:hover { transform: translateY(-2px); box-shadow: 0 5px 18px rgba(0,0,0,0.08); }
+.task-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; border-radius: 10px 0 0 10px; }
+.task-card.buy { background: var(--buy-bg); border-color: var(--buy-border); }
+.task-card.plant { background: var(--plant-bg); border-color: var(--plant-border); }
+.task-card.care { background: var(--care-bg); border-color: var(--care-border); }
+.task-card.harvest { background: var(--harvest-bg); border-color: var(--harvest-border); }
+.task-card.buy::before { background: var(--buy); }
+.task-card.plant::before { background: var(--plant); }
+.task-card.care::before { background: var(--care); }
+.task-card.harvest::before { background: var(--harvest); }
+
+/* DONE STATE */
+.task-card.done { opacity: 0.55; background: var(--done-bg) !important; border-color: #ddd !important; }
+.task-card.done::before { background: #bbb !important; }
+.task-card.done .task-plant { text-decoration: line-through; color: var(--muted); }
+
+.card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.task-type { font-size: 9.5px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.task-card.buy .task-type { color: #a07820; }
+.task-card.plant .task-type { color: #2d6640; }
+.task-card.care .task-type { color: #2d5a80; }
+.task-card.harvest .task-type { color: #8a3018; }
+.task-card.done .task-type { color: #aaa !important; }
+
+.check-btn { width: 22px; height: 22px; border-radius: 6px; border: 2px solid #ccc; background: white; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all 0.15s; font-size: 13px; cursor: pointer; }
+.task-card.buy .check-btn { border-color: var(--buy); }
+.task-card.plant .check-btn { border-color: var(--plant); }
+.task-card.care .check-btn { border-color: var(--care); }
+.task-card.harvest .check-btn { border-color: var(--harvest); }
+.task-card.done .check-btn { background: #999; border-color: #999; color: white; }
+
+.task-plant { font-family: 'Lora', serif; font-size: 17px; font-weight: 600; margin-bottom: 3px; }
+.task-where { font-size: 11px; color: var(--muted); margin-bottom: 9px; }
+.task-detail { font-size: 12.5px; color: #3a3028; line-height: 1.55; }
+.task-card.done .task-detail { color: #999; }
+.task-date { margin-top: 10px; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px; display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-card.buy .task-date { background: rgba(212,168,83,0.18); color: #8a6010; }
+.task-card.plant .task-date { background: rgba(74,140,92,0.18); color: #2d6640; }
+.task-card.care .task-date { background: rgba(91,138,181,0.18); color: #2d5a80; }
+.task-card.harvest .task-date { background: rgba(181,83,42,0.18); color: #8a3018; }
+.task-card.done .task-date { background: #e8e8e4; color: #999; }
+
+/* EMPTY STATE */
+.empty-state { text-align: center; padding: 60px 40px; color: var(--muted); }
+.empty-state .big { font-size: 46px; margin-bottom: 14px; }
+.empty-state p { font-size: 14px; font-style: italic; }
+
+/* ════════════════════════════════
+   OVERVIEW VIEW
+════════════════════════════════ */
+.overview-header { margin-bottom: 32px; }
+.overview-header h2 { font-family: 'Lora', serif; font-size: 36px; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 6px; }
+.overview-header p { font-size: 13px; color: var(--muted); }
+
+.overview-stats { display: flex; gap: 16px; margin-bottom: 36px; flex-wrap: wrap; }
+.stat-box { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; flex: 1; min-width: 120px; text-align: center; }
+.stat-num { font-family: 'Lora', serif; font-size: 32px; font-weight: 600; line-height: 1; }
+.stat-num.green { color: var(--plant); }
+.stat-label { font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: 0.5px; }
+
+.overview-months { display: flex; flex-direction: column; gap: 0; }
+
+.ov-month-block { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-bottom: 14px; background: var(--paper); }
+
+.ov-month-header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: white; border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; }
+.ov-month-header:hover { background: #fdfcf8; }
+.ov-month-name { font-family: 'Lora', serif; font-size: 18px; font-weight: 600; flex: 1; }
+.ov-month-name.today { color: var(--plant); }
+.ov-month-name.today::after { content: ' · Aktueller Monat'; font-family: 'Jost', sans-serif; font-size: 11px; color: var(--plant); font-weight: 400; letter-spacing: 1px; }
+.ov-month-progress { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--muted); }
+.ov-mini-track { width: 80px; height: 5px; background: #e8e0d4; border-radius: 10px; overflow: hidden; }
+.ov-mini-fill { height: 100%; background: var(--plant); border-radius: 10px; transition: width 0.3s; }
+.ov-expand-icon { font-size: 12px; color: var(--muted); transition: transform 0.2s; }
+.ov-month-block.collapsed .ov-expand-icon { transform: rotate(-90deg); }
+
+.ov-month-body { padding: 16px 20px; }
+.ov-month-block.collapsed .ov-month-body { display: none; }
+
+.ov-task-list { display: flex; flex-direction: column; gap: 7px; }
+.ov-task-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid transparent; cursor: pointer; transition: all 0.13s; }
+.ov-task-row:hover { background: rgba(0,0,0,0.03); }
+.ov-task-row.buy { border-color: var(--buy-border); background: var(--buy-bg); }
+.ov-task-row.plant { border-color: var(--plant-border); background: var(--plant-bg); }
+.ov-task-row.care { border-color: var(--care-border); background: var(--care-bg); }
+.ov-task-row.harvest { border-color: var(--harvest-border); background: var(--harvest-bg); }
+.ov-task-row.done { opacity: 0.45; background: #f0f0ec !important; border-color: #ddd !important; }
+
+.ov-check { width: 20px; height: 20px; border-radius: 5px; border: 2px solid #ccc; background: white; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; margin-top: 1px; transition: all 0.15s; }
+.ov-task-row.buy .ov-check { border-color: var(--buy); }
+.ov-task-row.plant .ov-check { border-color: var(--plant); }
+.ov-task-row.care .ov-check { border-color: var(--care); }
+.ov-task-row.harvest .ov-check { border-color: var(--harvest); }
+.ov-task-row.done .ov-check { background: #999; border-color: #999; color: white; }
+
+.ov-task-info { flex: 1; min-width: 0; }
+.ov-task-title { font-size: 13.5px; font-weight: 500; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.ov-task-title .type-badge { font-size: 9px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; padding: 2px 7px; border-radius: 10px; flex-shrink: 0; }
+.buy .type-badge { background: rgba(212,168,83,0.25); color: #8a6010; }
+.plant .type-badge { background: rgba(74,140,92,0.25); color: #2d6640; }
+.care .type-badge { background: rgba(91,138,181,0.25); color: #2d5a80; }
+.harvest .type-badge { background: rgba(181,83,42,0.25); color: #8a3018; }
+.done .type-badge { background: #e0e0dc; color: #999; }
+.ov-task-row.done .ov-task-title { text-decoration: line-through; color: #aaa; }
+
+.ov-task-meta { font-size: 11px; color: var(--muted); margin-top: 2px; display: flex; gap: 12px; }
+.ov-task-meta .loc { }
+.ov-task-meta .date { font-weight: 500; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+
+/* Mobile elements hidden by default (desktop) */
+.mobile-topbar { display: none; }
+.mobile-bottom-nav { display: none; }
+.drawer-overlay { display: none; }
+.drawer-close-btn { display: none; }
+.mob-nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 10px 4px; border: none; background: none; cursor: pointer; color: var(--muted); font-family: 'Jost', sans-serif; font-size: 10px; font-weight: 500; transition: color 0.15s; -webkit-tap-highlight-color: transparent; }
+.mob-nav-btn.active { color: var(--plant); }
+.mob-nav-btn .mob-icon { font-size: 20px; line-height: 1; }
+.mob-nav-btn .mob-badge { background: var(--plant); color: white; font-size: 9px; font-weight: 600; border-radius: 10px; padding: 1px 5px; line-height: 1.4; min-width: 16px; text-align: center; }
+
+/* ════════════════════════════════
+   MOBILE  ≤ 700px
+════════════════════════════════ */
+@media (max-width: 700px) {
+  /* Body stacks topbar + app vertically */
+  body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+
+  /* .app fills remaining height */
+  .app { flex: 1; flex-direction: row; height: auto; min-height: 0; overflow: hidden; }
+
+  /* Sidebar: slide-in drawer, hidden off-screen */
+  .sidebar {
+    position: fixed; top: 0; left: 0; bottom: 0;
+    width: 82vw; max-width: 320px;
+    transform: translateX(-100%);
+    transition: transform 0.28s cubic-bezier(.4,0,.2,1);
+    z-index: 200;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.35);
+    height: 100%;
+  }
+  .sidebar.open { transform: translateX(0); }
+
+  /* Overlay */
+  .drawer-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 199; }
+  .drawer-overlay.visible { display: block; }
+
+  /* Show mobile-only elements */
+  .mobile-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--sidebar);
+    color: #f5f0e8;
+    padding: 0 16px;
+    height: 56px;
+    flex-shrink: 0;
+    z-index: 10;
+  }
+  .mobile-topbar-title { font-family: 'Lora', serif; font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .mobile-topbar-right { display: flex; align-items: center; gap: 8px; }
+  .mobile-progress-mini { font-size: 11px; color: #7cbd8c; font-weight: 500; }
+  .hamburger-btn { background: none; border: none; cursor: pointer; color: #f5f0e8; padding: 8px; border-radius: 6px; display: flex; align-items: center; justify-content: center; }
+  .hamburger-btn:active { background: rgba(255,255,255,0.1); }
+  .hamburger-icon { font-size: 20px; line-height: 1; }
+  .drawer-close-btn { display: block; }
+
+  /* Main fills all available width (sidebar is floating overlay) */
+  .main { flex: 1; padding: 20px 16px 80px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+  /* Bottom nav */
+  .mobile-bottom-nav {
+    display: flex;
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: white;
+    border-top: 1px solid var(--line);
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -2px 12px rgba(0,0,0,0.08);
+  }
+
+  /* Smaller typography */
+  .month-title h2 { font-size: 30px; }
+  .month-title .year { font-size: 15px; }
+  .month-subtitle { font-size: 12px; margin-bottom: 20px; }
+
+  /* Single column cards */
+  .tasks-grid { grid-template-columns: 1fr; gap: 10px; }
+  .task-card { padding: 14px 14px 13px 18px; }
+  .check-btn { width: 28px; height: 28px; border-radius: 7px; font-size: 15px; }
+
+  /* Overview */
+  .overview-stats { gap: 10px; }
+  .stat-box { min-width: calc(50% - 5px); padding: 14px 12px; }
+  .stat-num { font-size: 26px; }
+  .overview-header h2 { font-size: 26px; }
+  .ov-task-row { padding: 12px 12px; }
+  .ov-check { width: 24px; height: 24px; font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<!-- Mobile drawer overlay -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+
+<!-- Mobile top bar (outside .app so it doesn't affect flex layout) -->
+<div class="mobile-topbar">
+  <div class="mobile-topbar-title">🌱 Gartenkalender</div>
+  <div class="mobile-topbar-right">
+    <span class="mobile-progress-mini" id="mobileProgressMini"></span>
+    <button class="hamburger-btn" onclick="toggleDrawer()" aria-label="Menü">
+      <span class="hamburger-icon">☰</span>
+    </button>
+  </div>
+</div>
+
+<div class="app">
+
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between">
+      <h1>🌱 Mein<br>Gartenkalender</h1>
+      <button onclick="closeDrawer()" style="display:none;background:none;border:none;color:#9a9080;font-size:22px;cursor:pointer;padding:0 0 0 8px;line-height:1" class="drawer-close-btn">✕</button>
+    </div>
+    <p>2026</p>
+  </div>
+
+  <div class="progress-bar-wrap">
+    <div class="progress-label">
+      <span>Erledigt</span>
+      <span id="progressText">0 / 0</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="nav-section" style="margin-top:10px;">
+    <div class="nav-section-label">Ansichten</div>
+    <button class="overview-btn" id="overviewNavBtn" onclick="showOverview()">📋 Gesamtübersicht</button>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">Monate</div>
+    <div id="monthNav"></div>
+  </div>
+
+  <div class="sidebar-legend">
+    <h4>Legende</h4>
+    <div class="leg-item"><div class="leg-dot" style="background:var(--buy)"></div> Kaufen</div>
+    <div class="leg-item"><div class="leg-dot" style="background:var(--plant)"></div> Pflanzen / Säen</div>
+    <div class="leg-item"><div class="leg-dot" style="background:var(--care)"></div> Pflegen</div>
+    <div class="leg-item"><div class="leg-dot" style="background:var(--harvest)"></div> Ernten</div>
+  </div>
+</nav>
+
+<main class="main" id="main">
+  <!-- views injected by JS -->
+</main>
+<!-- Mobile bottom nav -->
+<nav class="mobile-bottom-nav" id="mobileBottomNav"></nav>
+
+</div><!-- end .app -->
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+
+const MONTHS = [
+  {id:3,name:'März'},{id:4,name:'April'},{id:5,name:'Mai'},
+  {id:6,name:'Juni'},{id:7,name:'Juli'},{id:8,name:'August'},
+  {id:9,name:'September'},{id:10,name:'Oktober'},
+];
+
+const LOCATIONS = {
+  treppe: { name:'Treppe', desc:'Töpfe auf der Treppe', icon:'🪴' },
+  hb1:    { name:'Hochbeet 1', desc:'1,5×1,5m – Gemüse', icon:'🥗' },
+  hb2:    { name:'Hochbeet 2', desc:'40×100cm – Kräuter', icon:'🌿' },
+  beet:   { name:'Großes Beet', desc:'1×3m – Beeren', icon:'🍓' },
+  eimer:  { name:'Eimer', desc:'mind. 15L pro Eimer', icon:'🪣' },
+};
+
+const typeLabels = {
+  buy:     { label:'Kaufen',       icon:'🛒' },
+  plant:   { label:'Pflanzen/Säen',icon:'🌱' },
+  care:    { label:'Pflegen',      icon:'💧' },
+  harvest: { label:'Ernten',       icon:'🧺' },
+};
+
+const TASKS = [
+  // ── TREPPE ──
+  { id:'t01', month:5, location:'treppe', type:'buy',     plant:'Tomaten',   icon:'🍅', date:'Ab 16. Mai',        detail:'Jungpflanzen im Gartencenter kaufen – erst NACH den Eisheiligen (15. Mai)! Sorten z.B. Tigerella, Supersweet oder Cherry.' },
+  { id:'t02', month:5, location:'treppe', type:'plant',   plant:'Tomaten',   icon:'🍅', date:'Ab 16. Mai',        detail:'In große Töpfe (mind. 15–20L) einpflanzen. Stab oder Tomatenspirale sofort miteinstecken. Erde tief andrücken.' },
+  { id:'t03', month:6, location:'treppe', type:'care',    plant:'Tomaten',   icon:'🍅', date:'Ganzer Juni',       detail:'Regelmäßig tief gießen (2× pro Woche viel, nicht täglich wenig). Seitentriebe ausbrechen. Bei Bedarf düngen.' },
+  { id:'t04', month:7, location:'treppe', type:'care',    plant:'Tomaten',   icon:'🍅', date:'Ganzer Juli',       detail:'Weiter gießen & ausgeizen. Töpfe trocknen schnell aus – täglich kontrollieren. Dünger alle 2 Wochen.' },
+  { id:'t05', month:8, location:'treppe', type:'harvest', plant:'Tomaten',   icon:'🍅', date:'Ab Anfang August',  detail:'Erste reife Tomaten ernten! Früchte pflücken wenn sie vollständig gefärbt sind. Tägliches Kontrollieren lohnt sich.' },
+  { id:'t06', month:9, location:'treppe', type:'harvest', plant:'Tomaten',   icon:'🍅', date:'Ganzer September',  detail:'Haupternte! Noch unreife Tomaten können drinnen nachreifen. Ende September Pflanze zurückschneiden oder entfernen.' },
+  { id:'t07', month:5, location:'treppe', type:'buy',     plant:'Gurken',    icon:'🥒', date:'Ab 16. Mai',        detail:'Gurkenjungpflanzen kaufen – erst nach Eisheiligen! Sorten: Marketmore (Freiland) oder Mini-Snackgurken für Töpfe.' },
+  { id:'t08', month:5, location:'treppe', type:'plant',   plant:'Gurken',    icon:'🥒', date:'Ab 16. Mai',        detail:'In großen Töpfen (mind. 20L) pflanzen. Sofort ein Klettergerüst/Stab befestigen – Gurken ranken schnell!' },
+  { id:'t09', month:6, location:'treppe', type:'care',    plant:'Gurken',    icon:'🥒', date:'Ganzer Juni',       detail:'Sehr viel gießen – Gurken brauchen Wasser! Ranken ans Gerüst binden. Frühe Blüten für besseren Ertrag entfernen.' },
+  { id:'t10', month:7, location:'treppe', type:'harvest', plant:'Gurken',    icon:'🥒', date:'Ab Mitte Juli',     detail:'Erste Gurken ernten! Nicht zu lang wachsen lassen – fördert weitere Fruchtbildung. Täglich kontrollieren.' },
+  { id:'t11', month:8, location:'treppe', type:'harvest', plant:'Gurken',    icon:'🥒', date:'Ganzer August',     detail:'Haupternte. Gurken täglich ernten solange die Pflanze produziert. Bei Mehltau (weißer Belag) Pflanze entsorgen.' },
+
+  // ── HOCHBEET 1 ──
+  { id:'h01', month:3, location:'hb1', type:'buy',     plant:'Möhren',      icon:'🥕', date:'Mitte März',          detail:'Möhren-Samen kaufen. Für Hochbeete eignen sich runde/kurze Sorten (z.B. Runde Pariser, Chantenay). 25cm Tiefe – passt perfekt!' },
+  { id:'h02', month:4, location:'hb1', type:'plant',   plant:'Möhren',      icon:'🥕', date:'Anfang–Mitte April',  detail:'Direkt ins Hochbeet säen. Reihenabstand 20cm, dünn säen. Boden locker machen. Nicht zu tief – nur 1cm!' },
+  { id:'h03', month:5, location:'hb1', type:'care',    plant:'Möhren',      icon:'🥕', date:'Mai',                 detail:'Vereinzeln wenn Keimlinge 5cm hoch sind: Abstand auf 5cm ausdünnen. Jäten, leicht gießen. Möhren mögen\'s eher trocken.' },
+  { id:'h04', month:6, location:'hb1', type:'care',    plant:'Möhren',      icon:'🥕', date:'Juni',                detail:'Weiter auf 8–10cm Abstand vereinzeln. Möhrenfliege kann ein Problem sein – Vlies schützt gut.' },
+  { id:'h05', month:7, location:'hb1', type:'harvest', plant:'Möhren',      icon:'🥕', date:'Ab Juli',             detail:'Erste Möhren ab ca. Bleistiftdicke ernten. Einfach testen! Je länger im Beet, desto süßer.' },
+  { id:'h06', month:8, location:'hb1', type:'harvest', plant:'Möhren',      icon:'🥕', date:'August–September',    detail:'Haupternte. Möhren am Laub herausziehen oder mit Gabel lockern. Im Hochbeet geht\'s leicht!' },
+  { id:'h07', month:3, location:'hb1', type:'buy',     plant:'Blattsalat',  icon:'🥬', date:'Mitte März',          detail:'Samen kaufen, z.B. Pflücksalat-Mischung "Bunt" oder Lollo Rosso. Alternativ: Jungpflanzen ab April direkt kaufen.' },
+  { id:'h08', month:4, location:'hb1', type:'plant',   plant:'Blattsalat',  icon:'🥬', date:'Ab Anfang April',     detail:'Direkt ins Hochbeet säen oder Jungpflanzen setzen. Salat verträgt noch etwas Kälte. Reihenabstand 25cm, Abstand 20cm.' },
+  { id:'h09', month:5, location:'hb1', type:'harvest', plant:'Blattsalat',  icon:'🥬', date:'Ab Mitte Mai',        detail:'Außenblätter einzeln ernten – Pflanze wächst nach! Oder ganz abschneiden und erneut säen.' },
+  { id:'h10', month:6, location:'hb1', type:'harvest', plant:'Blattsalat',  icon:'🥬', date:'Juni',                detail:'Weiter ernten. Im Hochsommer schießt Salat schnell – vor dem Blühen ernten, sonst wird er bitter.' },
+  { id:'h11', month:8, location:'hb1', type:'plant',   plant:'Blattsalat',  icon:'🥬', date:'Mitte August (2. Aussaat)', detail:'Zweite Aussaat für Herbst-Ernte! Ab Mitte August neu säen – dann gibts bis Oktober frischen Salat.' },
+  { id:'h12', month:9, location:'hb1', type:'harvest', plant:'Blattsalat',  icon:'🥬', date:'September–Oktober',   detail:'Herbsternte der 2. Aussaat. Salat verträgt leichten Frost – bis in den Oktober hinein ernten.' },
+
+  // ── HOCHBEET 2 KRÄUTER ──
+  { id:'k01', month:3, location:'hb2', type:'buy',     plant:'Schnittlauch',icon:'🌱', date:'Jetzt sofort (März)',  detail:'Fertige Topfpflanze im Gartencenter kaufen – spart Zeit! Alternativ Samen, aber Topfpflanze liefert sofort Ertrag.' },
+  { id:'k02', month:3, location:'hb2', type:'plant',   plant:'Schnittlauch',icon:'🌱', date:'Jetzt sofort (März)',  detail:'Direkt ins Kräuterhochbeet pflanzen. Ist mehrjährig – kommt jedes Jahr wieder! Kein besonderer Pflegeaufwand.' },
+  { id:'k03', month:4, location:'hb2', type:'harvest', plant:'Schnittlauch',icon:'🌱', date:'Ab April',            detail:'Mit der Schere ca. 2cm über dem Boden abschneiden – wächst nach! Am besten immer in Bündeln schneiden.' },
+  { id:'k04', month:5, location:'hb2', type:'harvest', plant:'Schnittlauch',icon:'🌱', date:'Mai bis Oktober',     detail:'Regelmäßig ernten fördert neues Wachstum. Blüten sind auch essbar (und hübsch!), danach wird das Laub grober.' },
+  { id:'k05', month:3, location:'hb2', type:'buy',     plant:'Bärlauch',    icon:'🍃', date:'Jetzt sofort (März)', detail:'Pflanze oder Zwiebeln im Gartencenter kaufen. Frühjahr ist idealer Pflanzzeitpunkt.' },
+  { id:'k06', month:3, location:'hb2', type:'plant',   plant:'Bärlauch',    icon:'🍃', date:'März',               detail:'Halbschattiger, feuchter Platz. Bärlauch mag es kühl – vom Rand her pflanzen wo etwas Schatten ist. Mehrjährig.' },
+  { id:'k07', month:4, location:'hb2', type:'harvest', plant:'Bärlauch',    icon:'🍃', date:'März–April (kurz!)', detail:'Bärlauch hat eine kurze Saison! Im 1. Jahr nur wenig ernten, damit sich die Pflanze etabliert.' },
+  { id:'k08', month:3, location:'hb2', type:'care',    plant:'Bärlauch',    icon:'🍃', date:'Immer beachten',     detail:'⚠️ Verwechslungsgefahr mit giftigem Maiglöckchen! Bärlauch riecht stark nach Knoblauch – immer riechen vor dem Ernten!' },
+  { id:'k09', month:4, location:'hb2', type:'buy',     plant:'Minze',       icon:'🌿', date:'April',             detail:'Topfpflanze kaufen. Viele Sorten: Pfefferminze, Spearmint, Marokkanische Minze – alle lecker!' },
+  { id:'k10', month:5, location:'hb2', type:'plant',   plant:'Minze',       icon:'🌿', date:'Ab Mai',            detail:'⚠️ WICHTIG: Minze UNBEDINGT im eigenen Topf lassen und so ins Hochbeet stellen! Sie wuchert sonst alles weg.' },
+  { id:'k11', month:6, location:'hb2', type:'harvest', plant:'Minze',       icon:'🌿', date:'Juni bis Oktober',  detail:'Triebspitzen regelmäßig ernten. Je mehr man erntet, desto buschiger wächst sie. Vor der Blüte stärkstes Aroma.' },
+
+  // ── GROSSES BEET ──
+  { id:'b01', month:3, location:'beet', type:'care',    plant:'Beeren (Beet)',   icon:'🫐', date:'März',           detail:'Beet mit Rindenmulch abdecken – hält Feuchtigkeit, hemmt Unkraut. Blaubeeren: ggf. Rhododendronerde einarbeiten (pH 4–5).' },
+  { id:'b02', month:4, location:'beet', type:'care',    plant:'Himbeeren',       icon:'🍓', date:'April',          detail:'Alte Ruten (braun, verholzt) zurückschneiden, junge grüne stehen lassen. Stütze/Spalier kontrollieren.' },
+  { id:'b03', month:5, location:'beet', type:'care',    plant:'Beeren (Beet)',   icon:'🫐', date:'Mai–Juni',       detail:'Regelmäßig gießen. Blaubeeren reagieren empfindlich auf Kalkwasser → wenn möglich Regenwasser verwenden.' },
+  { id:'b04', month:7, location:'beet', type:'harvest', plant:'Himbeeren',       icon:'🍓', date:'Ab Mitte Juli',  detail:'Himbeeren ernten wenn sie sich leicht lösen. Täglich ernten – reife Früchte halten nicht lang. Nicht waschen vor dem Lagern.' },
+  { id:'b05', month:7, location:'beet', type:'harvest', plant:'Blaubeeren',      icon:'🫐', date:'Ab Ende Juli',   detail:'Erst ernten wenn vollständig blau-violett (nicht nur außen blau). Etappenweise reif – mehrmals pflücken.' },
+  { id:'b06', month:8, location:'beet', type:'harvest', plant:'Blaubeeren & Himbeeren', icon:'🫐', date:'August', detail:'Haupternte! Täglich kontrollieren. Himbeeren nach der Ernte: fruchttragende Ruten bodennah abschneiden.' },
+  { id:'b07', month:4, location:'beet', type:'buy',     plant:'Erdbeeren',       icon:'🍓', date:'April',          detail:'Erdbeerjungpflanzen kaufen (z.B. Elsanta, Honeoye). Ins Beet wo noch Platz zwischen den Beerensträuchern ist.' },
+  { id:'b08', month:4, location:'beet', type:'plant',   plant:'Erdbeeren',       icon:'🍓', date:'April–Mai',      detail:'Einpflanzen: Herz der Pflanze an der Erdoberfläche – nicht zu tief! Abstand 30cm. Stroh unter Früchte = kein Fäulnis.' },
+  { id:'b09', month:6, location:'beet', type:'harvest', plant:'Erdbeeren',       icon:'🍓', date:'Juni–Juli',      detail:'Erste Ernte! Täglich kontrollieren – reife Erdbeeren schnell ernten. Ausläufer für neue Pflanzen nutzen.' },
+
+  // ── EIMER ──
+  { id:'e01', month:3, location:'eimer', type:'buy',     plant:'Kartoffeln', icon:'🥔', date:'Jetzt sofort (März)', detail:'Pflanzkartoffeln kaufen – Sorten für Eimer: Sieglinde, Princess, Bamberger Hörnchen. Pro Eimer (15L+) nur 1–2 Knollen.' },
+  { id:'e02', month:3, location:'eimer', type:'care',    plant:'Kartoffeln', icon:'🥔', date:'März (Vorkeimen)',    detail:'Pflanzkartoffeln "vorkeimen": hell & kühl lagern (10–15°C) damit sie kleine Keime bilden. Dauert 2–3 Wochen. Beschleunigt das Wachstum!' },
+  { id:'e03', month:4, location:'eimer', type:'plant',   plant:'Kartoffeln', icon:'🥔', date:'Anfang–Mitte April', detail:'In Eimer pflanzen: erst 15cm Erde, Knolle drauf (Keime nach oben), mit 10cm Erde bedecken. Eimer nicht ganz füllen – wird angehäufelt!' },
+  { id:'e04', month:5, location:'eimer', type:'care',    plant:'Kartoffeln', icon:'🥔', date:'Mai (Anhäufeln)',    detail:'Wenn Triebe 15–20cm aus der Erde ragen: Erde nachfüllen bis nur Spitzen rausschauen. Wiederholen wenn wieder 15cm groß.' },
+  { id:'e05', month:6, location:'eimer', type:'care',    plant:'Kartoffeln', icon:'🥔', date:'Juni',              detail:'Regelmäßig gießen – Eimer trocknen schnell aus! Nicht staunass. Schöne Blüten erscheinen – einfach genießen.' },
+  { id:'e06', month:7, location:'eimer', type:'harvest', plant:'Kartoffeln', icon:'🥔', date:'Ab Juli',           detail:'Test-Ernte: Eimer kippen und nachschauen! Wenn groß genug, alle ernten. Pro Eimer ca. 0,5–1kg.' },
+  { id:'e07', month:8, location:'eimer', type:'harvest', plant:'Kartoffeln', icon:'🥔', date:'August (Haupternte)', detail:'Wenn Blätter vergilben ist die Knolle reif. Eimer umkippen, Kartoffeln heraussuchen, trocknen lassen und lagern.' },
+];
+
+// ═══════════════════════════════════════════════
+// STATE / LOCALSTORAGE
+// ═══════════════════════════════════════════════
+
+const STORAGE_KEY = 'gartenkalender_2026_done';
+let doneSet = new Set();
+
+function loadDone() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) doneSet = new Set(JSON.parse(raw));
+  } catch(e) { doneSet = new Set(); }
+}
+
+function saveDone() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...doneSet])); } catch(e) {}
+}
+
+function toggleDone(id) {
+  if (doneSet.has(id)) doneSet.delete(id);
+  else doneSet.add(id);
+  saveDone();
+  updateAllCards(id);
+  updateProgress();
+  updateSidebarCounts();
+}
+
+function updateAllCards(id) {
+  const isDone = doneSet.has(id);
+  // update month cards
+  document.querySelectorAll(`[data-task-id="${id}"]`).forEach(el => {
+    el.classList.toggle('done', isDone);
+    const cb = el.querySelector('.check-btn, .ov-check');
+    if (cb) cb.textContent = isDone ? '✓' : '';
+  });
+}
+
+// ═══════════════════════════════════════════════
+// PROGRESS
+// ═══════════════════════════════════════════════
+
+function updateProgress() {
+  const total = TASKS.length;
+  const done = TASKS.filter(t => doneSet.has(t.id)).length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('progressText').textContent = `${done} / ${total}`;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function updateSidebarCounts() {
+  MONTHS.forEach(m => {
+    const tasks = TASKS.filter(t => t.month === m.id);
+    const done = tasks.filter(t => doneSet.has(t.id)).length;
+    const btn = document.querySelector(`[data-month="${m.id}"]`);
+    if (!btn) return;
+    const doneEl = btn.querySelector('.nav-done-count');
+    if (done > 0) {
+      if (doneEl) doneEl.textContent = `✓${done}`;
+      else {
+        const s = document.createElement('span');
+        s.className = 'nav-done-count';
+        s.textContent = `✓${done}`;
+        btn.querySelector('.nav-right').prepend(s);
+      }
+    } else if (doneEl) doneEl.remove();
+  });
+}
+
+// ═══════════════════════════════════════════════
+// BUILD MONTH VIEW
+// ═══════════════════════════════════════════════
+
+const TODAY_MONTH = 3;
+const locOrder = ['treppe','hb1','hb2','beet','eimer'];
+
+function buildMonthCard(t) {
+  const isDone = doneSet.has(t.id);
+  const loc = LOCATIONS[t.location];
+  return `
+    <div class="task-card ${t.type}${isDone?' done':''}" data-task-id="${t.id}" onclick="toggleDone('${t.id}')">
+      <div class="card-top">
+        <div class="task-type">${typeLabels[t.type].icon} ${typeLabels[t.type].label}</div>
+        <div class="check-btn">${isDone?'✓':''}</div>
+      </div>
+      <div class="task-plant">${t.icon} ${t.plant}</div>
+      <div class="task-where">📍 ${loc.name}</div>
+      <div class="task-detail">${t.detail}</div>
+      <div class="task-date">📅 ${t.date}</div>
+    </div>`;
+}
+
+function buildMonthSection(m) {
+  const tasks = TASKS.filter(t => t.month === m.id);
+  const isToday = m.id === TODAY_MONTH;
+
+  let alert = '';
+  if (m.id === 5) alert = `<div class="alert-banner">⚠️ <strong>Achtung Eisheiligen (15. Mai)!</strong> Tomaten und Gurken erst ab 16. Mai raus – davor noch Frostgefahr! Jungpflanzen erst dann kaufen.</div>`;
+  if (m.id === 3) alert = `<div class="alert-banner">🌱 <strong>Jetzt loslegen!</strong> März ist ein aktiver Monat – Kartoffeln vorkeimen, Kräuter kaufen und einpflanzen. Du bist mittendrin!</div>`;
+
+  if (!tasks.length) return `
+    <div class="month-title"><h2>${m.name}</h2><span class="year">2026</span></div>
+    <p class="month-subtitle">${isToday?'📍 Aktueller Monat':''}</p>
+    <div class="empty-state"><div class="big">😴</div><p>Dieser Monat ist ruhig – genieße die Pause!</p></div>`;
+
+  const counts = {};
+  tasks.forEach(t => counts[t.type]=(counts[t.type]||0)+1);
+  const doneCount = tasks.filter(t => doneSet.has(t.id)).length;
+  const chips = Object.entries(counts).map(([type,n]) =>
+    `<span class="chip ${type}">${typeLabels[type].icon} ${typeLabels[type].label} (${n})</span>`
+  ).join('') + (doneCount > 0 ? `<span class="chip done-chip">✓ Erledigt (${doneCount})</span>` : '');
+
+  let locHTML = '';
+  locOrder.forEach(lk => {
+    const lt = tasks.filter(t => t.location === lk);
+    if (!lt.length) return;
+    const loc = LOCATIONS[lk];
+    locHTML += `
+      <div class="location-group">
+        <div class="location-header">
+          <span class="location-icon">${loc.icon}</span>
+          <div><div class="location-name">${loc.name}</div><div class="location-desc">${loc.desc}</div></div>
+        </div>
+        <div class="tasks-grid">${lt.map(buildMonthCard).join('')}</div>
+      </div>`;
+  });
+
+  return `
+    <div class="month-title"><h2>${m.name}</h2><span class="year">2026</span></div>
+    <p class="month-subtitle">${isToday?'📍 Aktueller Monat · ':''}${tasks.length} Aufgabe${tasks.length!==1?'n':''} · Klick auf Karte zum Abhaken</p>
+    ${alert}<div class="overview-chips">${chips}</div>${locHTML}`;
+}
+
+// ═══════════════════════════════════════════════
+// BUILD OVERVIEW
+// ═══════════════════════════════════════════════
+
+function buildOverview() {
+  const total = TASKS.length;
+  const done = TASKS.filter(t => doneSet.has(t.id)).length;
+  const remaining = total - done;
+  const pct = total ? Math.round(done/total*100) : 0;
+
+  let monthsHTML = MONTHS.map(m => {
+    const tasks = TASKS.filter(t => t.month === m.id);
+    if (!tasks.length) return '';
+    const doneTasks = tasks.filter(t => doneSet.has(t.id)).length;
+    const pct = tasks.length ? Math.round(doneTasks/tasks.length*100) : 0;
+    const isToday = m.id === TODAY_MONTH;
+
+    const rows = tasks.map(t => {
+      const isDone = doneSet.has(t.id);
+      const loc = LOCATIONS[t.location];
+      return `
+        <div class="ov-task-row ${t.type}${isDone?' done':''}" data-task-id="${t.id}" onclick="toggleDone('${t.id}')">
+          <div class="ov-check">${isDone?'✓':''}</div>
+          <div class="ov-task-info">
+            <div class="ov-task-title">
+              ${t.icon} ${t.plant}
+              <span class="type-badge">${typeLabels[t.type].label}</span>
+            </div>
+            <div class="ov-task-meta">
+              <span class="loc">${loc.icon} ${loc.name}</span>
+              <span class="date">📅 ${t.date}</span>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+
+    return `
+      <div class="ov-month-block" id="ov-month-${m.id}">
+        <div class="ov-month-header" onclick="toggleOvMonth(${m.id})">
+          <div class="ov-month-name${isToday?' today':''}">${m.name}</div>
+          <div class="ov-month-progress">
+            <span>${doneTasks}/${tasks.length}</span>
+            <div class="ov-mini-track"><div class="ov-mini-fill" style="width:${pct}%"></div></div>
+          </div>
+          <span class="ov-expand-icon">▾</span>
+        </div>
+        <div class="ov-month-body">
+          <div class="ov-task-list">${rows}</div>
+        </div>
+      </div>`;
+  }).join('');
+
+  return `
+    <div class="overview-header">
+      <h2>📋 Gesamtübersicht</h2>
+      <p>Alle Aufgaben von März bis Oktober auf einen Blick – klick zum Abhaken</p>
+    </div>
+    <div class="overview-stats">
+      <div class="stat-box"><div class="stat-num">${total}</div><div class="stat-label">Aufgaben gesamt</div></div>
+      <div class="stat-box"><div class="stat-num green">${done}</div><div class="stat-label">Erledigt</div></div>
+      <div class="stat-box"><div class="stat-num">${remaining}</div><div class="stat-label">Noch offen</div></div>
+      <div class="stat-box"><div class="stat-num">${pct}%</div><div class="stat-label">Fortschritt</div></div>
+    </div>
+    <div class="overview-months" id="ovMonths">${monthsHTML}</div>`;
+}
+
+function toggleOvMonth(id) {
+  const block = document.getElementById(`ov-month-${id}`);
+  if (block) block.classList.toggle('collapsed');
+}
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+
+let currentView = null;
+
+function showView(viewId) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('visible'));
+  const el = document.getElementById(viewId);
+  if (el) el.classList.add('visible');
+  document.getElementById('main').scrollTop = 0;
+}
+
+function showMonth(monthId) {
+  currentView = 'month-' + monthId;
+  showView('month-' + monthId);
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.querySelector(`[data-month="${monthId}"]`);
+  if (btn) btn.classList.add('active');
+  document.getElementById('overviewNavBtn').classList.remove('active');
+}
+
+function showOverview() {
+  currentView = 'overview';
+  // Rebuild overview to reflect latest done state
+  const ov = document.getElementById('view-overview');
+  if (ov) ov.innerHTML = buildOverview();
+  showView('view-overview');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('overviewNavBtn').classList.add('active');
+}
+
+// Patch toggleDone to also refresh overview stats if visible
+const _origToggle = toggleDone;
+window.toggleDone = function(id) {
+  if (doneSet.has(id)) doneSet.delete(id);
+  else doneSet.add(id);
+  saveDone();
+  // update all matching cards across all views
+  document.querySelectorAll(`[data-task-id="${id}"]`).forEach(el => {
+    const isDone = doneSet.has(id);
+    el.classList.toggle('done', isDone);
+    const cb = el.querySelector('.check-btn, .ov-check');
+    if (cb) cb.textContent = isDone ? '✓' : '';
+  });
+  updateProgress();
+  updateSidebarCounts();
+  // refresh overview stats if showing
+  if (currentView === 'overview') {
+    const ov = document.getElementById('view-overview');
+    if (ov) {
+      // just update stats section
+      const stats = ov.querySelector('.overview-stats');
+      if (stats) {
+        const total = TASKS.length;
+        const done = TASKS.filter(t => doneSet.has(t.id)).length;
+        const remaining = total - done;
+        const pct = total ? Math.round(done/total*100) : 0;
+        stats.innerHTML = `
+          <div class="stat-box"><div class="stat-num">${total}</div><div class="stat-label">Aufgaben gesamt</div></div>
+          <div class="stat-box"><div class="stat-num green">${done}</div><div class="stat-label">Erledigt</div></div>
+          <div class="stat-box"><div class="stat-num">${remaining}</div><div class="stat-label">Noch offen</div></div>
+          <div class="stat-box"><div class="stat-num">${pct}%</div><div class="stat-label">Fortschritt</div></div>`;
+      }
+      // update mini progress bars
+      MONTHS.forEach(m => {
+        const tasks = TASKS.filter(t => t.month === m.id);
+        const doneTasks = tasks.filter(t => doneSet.has(t.id)).length;
+        const pct = tasks.length ? Math.round(doneTasks/tasks.length*100) : 0;
+        const block = document.getElementById(`ov-month-${m.id}`);
+        if (!block) return;
+        const fill = block.querySelector('.ov-mini-fill');
+        if (fill) fill.style.width = pct + '%';
+        const prog = block.querySelector('.ov-month-progress span');
+        if (prog) prog.textContent = `${doneTasks}/${tasks.length}`;
+      });
+    }
+  }
+};
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+
+loadDone();
+
+// Build sidebar
+const nav = document.getElementById('monthNav');
+MONTHS.forEach(m => {
+  const count = TASKS.filter(t => t.month === m.id).length;
+  const btn = document.createElement('button');
+  btn.className = 'nav-btn' + (m.id === TODAY_MONTH ? ' today-month' : '');
+  btn.dataset.month = m.id;
+  btn.innerHTML = `${m.name}<span class="nav-right"><span class="nav-count">${count}</span></span>`;
+  btn.addEventListener('click', () => showMonth(m.id));
+  nav.appendChild(btn);
+});
+
+// Build main views
+const main = document.getElementById('main');
+
+// Month sections
+MONTHS.forEach(m => {
+  const div = document.createElement('div');
+  div.className = 'view';
+  div.id = 'month-' + m.id;
+  div.innerHTML = buildMonthSection(m);
+  main.appendChild(div);
+});
+
+// Overview
+const ovDiv = document.createElement('div');
+ovDiv.className = 'view';
+ovDiv.id = 'view-overview';
+ovDiv.innerHTML = buildOverview();
+main.appendChild(ovDiv);
+
+updateProgress();
+updateSidebarCounts();
+showMonth(TODAY_MONTH);
+
+// ═══════════════════════════════════════════════
+// MOBILE
+// ═══════════════════════════════════════════════
+
+function isMobile() { return window.innerWidth <= 700; }
+
+function toggleDrawer() {
+  const s = document.getElementById('sidebar');
+  const o = document.getElementById('drawerOverlay');
+  const isOpen = s.classList.contains('open');
+  if (isOpen) closeDrawer();
+  else {
+    s.classList.add('open');
+    o.classList.add('visible');
+    // show close btn
+    document.querySelector('.drawer-close-btn').style.display = 'block';
+  }
+}
+function closeDrawer() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('drawerOverlay').classList.remove('visible');
+}
+
+// Patch showMonth/showOverview to also close drawer and update bottom nav
+const _origShowMonth = showMonth;
+window.showMonth = function(id) {
+  _origShowMonth(id);
+  closeDrawer();
+  updateBottomNav(id);
+};
+const _origShowOverview = showOverview;
+window.showOverview = function() {
+  _origShowOverview();
+  closeDrawer();
+  updateBottomNav('overview');
+};
+
+function buildBottomNav() {
+  const nav = document.getElementById('mobileBottomNav');
+  if (!nav) return;
+  // Show: März (current), prev month, next 2 months + overview
+  const todayIdx = MONTHS.findIndex(m => m.id === TODAY_MONTH);
+  // pick 4 months around today + overview button
+  const picks = [];
+  // show 4 months centered around today
+  let start = Math.max(0, todayIdx - 1);
+  let end = Math.min(MONTHS.length - 1, start + 3);
+  start = Math.max(0, end - 3);
+  for (let i = start; i <= end; i++) picks.push(MONTHS[i]);
+
+  let html = picks.map(m => {
+    const count = TASKS.filter(t => t.month === m.id && !doneSet.has(t.id)).length;
+    const isToday = m.id === TODAY_MONTH;
+    return `<button class="mob-nav-btn${isToday?' today-btn':''}" data-mob-month="${m.id}" onclick="showMonth(${m.id})">
+      <span class="mob-icon">${isToday?'📍':'📅'}</span>
+      <span>${m.name.substring(0,3)}</span>
+      ${count > 0 ? `<span class="mob-badge">${count}</span>` : ''}
+    </button>`;
+  }).join('');
+  html += `<button class="mob-nav-btn" id="mobOverviewBtn" onclick="showOverview()">
+    <span class="mob-icon">📋</span>
+    <span>Alle</span>
+  </button>`;
+  nav.innerHTML = html;
+  updateBottomNav(TODAY_MONTH);
+}
+
+function updateBottomNav(activeId) {
+  document.querySelectorAll('.mob-nav-btn').forEach(b => b.classList.remove('active'));
+  if (activeId === 'overview') {
+    const ob = document.getElementById('mobOverviewBtn');
+    if (ob) ob.classList.add('active');
+  } else {
+    const b = document.querySelector(`[data-mob-month="${activeId}"]`);
+    if (b) b.classList.add('active');
+  }
+  // update badges
+  MONTHS.forEach(m => {
+    const btn = document.querySelector(`[data-mob-month="${m.id}"]`);
+    if (!btn) return;
+    const count = TASKS.filter(t => t.month === m.id && !doneSet.has(t.id)).length;
+    let badge = btn.querySelector('.mob-badge');
+    if (count > 0) {
+      if (!badge) { badge = document.createElement('span'); badge.className = 'mob-badge'; btn.appendChild(badge); }
+      badge.textContent = count;
+    } else if (badge) badge.remove();
+  });
+  // mobile mini progress
+  const mp = document.getElementById('mobileProgressMini');
+  if (mp) {
+    const done = TASKS.filter(t => doneSet.has(t.id)).length;
+    mp.textContent = `${done}/${TASKS.length} ✓`;
+  }
+}
+
+// patch updateProgress to also update mobile
+const _origUpdateProgress = updateProgress;
+window.updateProgress = function() {
+  _origUpdateProgress();
+  const mp = document.getElementById('mobileProgressMini');
+  if (mp) {
+    const done = TASKS.filter(t => doneSet.has(t.id)).length;
+    mp.textContent = `${done}/${TASKS.length} ✓`;
+  }
+};
+
+buildBottomNav();
+updateProgress();
+
+</script>
+</body>
+</html>
